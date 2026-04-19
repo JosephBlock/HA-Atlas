@@ -6,17 +6,19 @@ PROBE_KEY_PUB="${PROBE_KEY_DIR}/probe_key.pub"
 
 echo "[RIPE Atlas] Starting RIPE Atlas software probe..."
 
-# Delegate to the upstream entrypoint so it can generate keys on first boot.
-# We run it in the background briefly to let key generation complete, then
-# print the public key and keep the process running.
-
-# Find the upstream start command
-if [[ -x /usr/local/bin/atlas ]]; then
-    ATLAS_CMD=/usr/local/bin/atlas
+# Use the same startup path as the upstream image when available.
+if command -v entrypoint.sh >/dev/null 2>&1; then
+    if command -v tini >/dev/null 2>&1; then
+        ATLAS_CMD=(tini -- entrypoint.sh ripe-atlas)
+    else
+        ATLAS_CMD=(entrypoint.sh ripe-atlas)
+    fi
+elif [[ -x /usr/local/bin/atlas ]]; then
+    ATLAS_CMD=(/usr/local/bin/atlas)
 elif [[ -x /usr/sbin/ripe-atlas ]]; then
-    ATLAS_CMD=/usr/sbin/ripe-atlas
+    ATLAS_CMD=(/usr/sbin/ripe-atlas)
 elif [[ -x /docker-entrypoint.sh ]]; then
-    ATLAS_CMD=/docker-entrypoint.sh
+    ATLAS_CMD=(/docker-entrypoint.sh)
 else
     echo "[RIPE Atlas] ERROR: Could not find the RIPE Atlas probe binary."
     exit 1
@@ -26,7 +28,7 @@ fi
 # can perform first-boot key generation, then wait for the key file.
 if [[ ! -f "${PROBE_KEY_PUB}" ]]; then
     echo "[RIPE Atlas] First boot detected — generating probe key pair..."
-    "${ATLAS_CMD}" &
+    "${ATLAS_CMD[@]}" &
     ATLAS_PID=$!
 
     # Wait up to 60 s for the public key to appear
@@ -57,5 +59,5 @@ fi
 if [[ -n "${ATLAS_PID:-}" ]]; then
     wait "${ATLAS_PID}"
 else
-    exec "${ATLAS_CMD}"
+    exec "${ATLAS_CMD[@]}"
 fi
