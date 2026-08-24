@@ -9,7 +9,7 @@ ARG BUILD_REPOSITORY
 # Use jamesits/ripe-atlas as the base image.
 # BUILD_FROM is passed by the HA Supervisor but intentionally unused here
 # because we rely on the upstream probe image for the full probe runtime.
-FROM jamesits/ripe-atlas:5120
+FROM jamesits/ripe-atlas:5130
 
 LABEL \
 	io.hass.name="${BUILD_NAME}" \
